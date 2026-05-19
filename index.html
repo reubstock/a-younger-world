@@ -362,20 +362,34 @@
 
   /* Mobile */
   @media (max-width: 700px) {
-    .title h1 { font-size: 28px; }
-    .title { max-width: 220px; }
+    /* Title — tightened so it doesn't crowd the map area */
+    .title { top: 14px; left: 16px; max-width: calc(100vw - 130px); }
+    .title h1 { font-size: 24px; margin-bottom: 2px; }
+    .title .sub { font-size: 12px; }
+    .title .series { font-size: 10px; margin-top: 4px; }
+
     .world { display: none; }
-    .legend .bar { width: 160px; }
-    .legend .ticks { width: 160px; }
-    .detail { left: 16px; right: 16px; bottom: 90px; min-width: 0; max-width: none; }
-    .detail .pct { font-size: 64px; }
-    .source { bottom: 8px; right: 16px; }
     .annotation { display: none; } /* too cramped on narrow screens */
-    .scrubber { bottom: 56px; width: calc(100vw - 32px); }
-    .scrubber .ynum { font-size: 22px; }
-    .detail { bottom: 150px; } /* lift detail panel above scrubber */
-    .legend { bottom: 24px; }
-    .source { bottom: 4px; }
+
+    /* Detail panel — top 5 only, compact rows so it fits below the map */
+    .detail { left: 12px; right: 12px; bottom: 145px; min-width: 0; max-width: none; }
+    .detail .label { font-size: 9px; margin-bottom: 4px; }
+    .detail .cname { font-size: 22px; }
+    .detail .pct { font-size: 56px; margin: 4px 0 2px -2px; }
+    .detail .pct .unit { font-size: 22px; }
+    .detail .frame { font-size: 13px; margin: 2px 0 4px; }
+    .detail .stats { font-size: 10px; gap: 12px; margin-top: 6px; }
+    .detail .ranked-default .row { padding: 2px 0; font-size: 12px; gap: 8px; }
+    .detail .ranked-default .row .v { font-size: 12px; }
+    .detail .ranked-default .row:nth-child(n+6) { display: none; }
+
+    /* Scrubber, legend, source — pinned to the bottom band */
+    .scrubber { bottom: 50px; width: calc(100vw - 24px); }
+    .scrubber .ynum { font-size: 20px; }
+    .legend { bottom: 22px; right: 12px; }
+    .legend .bar { width: 130px; }
+    .legend .ticks { width: 130px; }
+    .source { bottom: 4px; right: 12px; }
   }
 </style>
 </head>
@@ -503,8 +517,13 @@ const path = d3.geoPath(projection);
 function fitProjection() {
   const w = W(), h = H();
   svg.attr('viewBox', `0 0 ${w} ${h}`);
-  // Frame the world inside the screen with some breathing room
-  projection.fitExtent([[40, 90], [w - 40, h - 90]], { type: 'Sphere' });
+  // On narrow screens, pack the map into the upper half so the detail panel
+  // and scrubber have room below it without overlapping the continents.
+  if (w < 700) {
+    projection.fitExtent([[10, 70], [w - 10, h - 330]], { type: 'Sphere' });
+  } else {
+    projection.fitExtent([[40, 90], [w - 40, h - 90]], { type: 'Sphere' });
+  }
 }
 
 const gGraticule = svg.append('g').attr('class', 'graticule-group');
