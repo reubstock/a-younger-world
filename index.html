@@ -371,8 +371,10 @@
     .world { display: none; }
     .annotation { display: none; } /* too cramped on narrow screens */
 
-    /* Detail panel — top 5 only, compact rows so it fits below the map */
-    .detail { left: 12px; right: 12px; bottom: 145px; min-width: 0; max-width: none; }
+    /* Detail panel — top 5 only, compact rows so it fits below the map.
+       Fixed max-height so the map (anchored above it in JS) has a predictable target. */
+    .detail { left: 12px; right: 12px; bottom: 140px; min-width: 0; max-width: none;
+              max-height: 160px; overflow: hidden; }
     .detail .label { font-size: 9px; margin-bottom: 4px; }
     .detail .cname { font-size: 22px; }
     .detail .pct { font-size: 56px; margin: 4px 0 2px -2px; }
@@ -517,10 +519,17 @@ const path = d3.geoPath(projection);
 function fitProjection() {
   const w = W(), h = H();
   svg.attr('viewBox', `0 0 ${w} ${h}`);
-  // On narrow screens, pack the map into the upper half so the detail panel
-  // and scrubber have room below it without overlapping the continents.
   if (w < 700) {
-    projection.fitExtent([[10, 70], [w - 10, h - 330]], { type: 'Sphere' });
+    // Equal Earth is ~2.05:1, so a contained map on a phone-width viewport
+    // is a thin ~180px strip. Allow ~18px of horizontal overflow each side
+    // (clipped strip = open Pacific Ocean) so the map can be ~207px tall.
+    // Anchor the map's bottom 15px above the detail panel (which has a
+    // fixed max-height of 160 and sits at bottom:140, so its top is at
+    // h - 300) — keeps the gap-below-map tight across phone heights.
+    const detailTop = h - 300;
+    const mapBottom = detailTop - 15;
+    const mapTop = Math.max(105, mapBottom - 210);
+    projection.fitExtent([[-18, mapTop], [w + 18, mapBottom]], { type: 'Sphere' });
   } else {
     projection.fitExtent([[40, 90], [w - 40, h - 90]], { type: 'Sphere' });
   }
